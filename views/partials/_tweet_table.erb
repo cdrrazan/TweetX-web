@@ -142,7 +142,14 @@
         })
           .then(res => res.json())
           .then(data => {
-            if (data.success) {
+            if (data.simulated) {
+              // Nothing was posted, so say so and leave the queue untouched.
+              Swal.fire({
+                title: "Simulated — nothing posted",
+                html: `${data.message}<br><br>Enable real posting in <code>POST /tweet-now/:id</code> to publish for real.`,
+                icon: "info"
+              });
+            } else if (data.success) {
               Swal.fire({
                 title: "🎉 Tweet posted!",
                 html: `Your tweet has been posted successfully.<br><br><a href="${data.url}" target="_blank">View Tweet</a>`,

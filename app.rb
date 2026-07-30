@@ -345,14 +345,26 @@ post '/tweet-now/:id' do
     tweet = upcoming_tweet[:tweet]
     category = upcoming_tweet[:category]
     formatted = scheduler.format_tweet(tweet)
-    # NOTE: Uncomment below lines when actual tweet posting is implemented
-    # tweet_id_url = scheduler.post_tweet_and_get_id_url(formatted)
-    # scheduler.send_to_published(tweet_id_url[:id], category, tweet)
-    # scheduler.remove_from_tweet_collection(upcoming_tweet[:id])
 
-    # Simulating successful tweet posting
-    tweet_response_url = 'https://x.com/cdrrazan/status/1905966122580770942'
-    { success: true, url: tweet_response_url }.to_json
+    # This endpoint is deliberately a simulation: it does not call X, does not
+    # append to tweet_published.csv, and does not remove the row from the
+    # queue. Scheduler already implements all three, so to go live replace the
+    # response below with:
+    #
+    #   tweet_id_url = scheduler.post_tweet_and_get_id_url(formatted)
+    #   scheduler.send_to_published(tweet_id_url[:id], category, tweet)
+    #   scheduler.remove_from_tweet_collection(upcoming_tweet[:id])
+    #   { success: true, url: tweet_id_url[:url] }.to_json
+    #
+    # `simulated` is what the dashboard keys off to avoid reporting a post
+    # that never happened.
+    {
+      success: true,
+      simulated: true,
+      message: 'Simulated — no tweet was posted.',
+      preview: formatted,
+      url: nil
+    }.to_json
   rescue => e
     status 500
     { success: false, message: "Failed to post tweet: #{e.message}" }.to_json
