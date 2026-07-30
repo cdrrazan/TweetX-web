@@ -17,11 +17,24 @@ ruby app.rb                          # dashboard on http://localhost:4567
 bundle exec rackup                   # alternative, via config.ru
 
 bundle exec ruby bin/tweetx preview  # vendored CLI; see the TweetX repo
+
+bundle exec rspec                    # 126 examples
+bundle exec rspec spec/app_spec.rb:42  # one file, or one example by line
+bundle exec rubocop                  # clean; -a autocorrects
 ```
 
-`.bundle/config` sets `BUNDLE_WITHOUT: development:test`.
+Both `rspec` and `rubocop` are clean on `main`. Keep them that way.
 
-No tests and no linter. Verification is manual: boot the app and exercise the routes.
+`.bundle/config` installs every group so the test gems are actually present; set `BUNDLE_WITHOUT=development:test` in a deployment environment instead.
+
+`SESSION_SECRET` must be at least 64 characters or Rack refuses to boot — `ruby -rsecurerandom -e 'puts SecureRandom.hex(64)'`.
+
+### Testing notes
+
+Two invariants the suite depends on — break either and specs will quietly start writing to real data or hitting the network:
+
+- **`spec/spec_helper.rb` assigns env vars before any app file loads.** Sinatra reads `RACK_ENV` at load time, `app.rb` builds its session middleware from `SESSION_SECRET` at load time, and `dotenv` does not override variables that are already set — so this is also what stops a real `.env` from putting live X credentials in front of the suite. `X::Client.new` is stubbed globally as well.
+- **`CsvFixtures` must redirect both sets of file constants.** `Scheduler` resolves data paths absolutely from `ROOT_DIR`; `app.rb` resolves them relatively. `point_scheduler_at_fixtures` and `point_web_app_at_fixtures` exist separately for that reason, and `POST /tweet-now/:id` needs both because the route builds a `Scheduler`.
 
 ## Architecture
 
@@ -37,6 +50,10 @@ No tests and no linter. Verification is manual: boot the app and exercise the ro
 `POST /tweet-now/:id` deliberately does **not** post. It returns `simulated: true` with a message and preview and no URL; `_tweet_table.erb` branches on that flag and shows an informational dialog rather than a success one. Nothing is written to `tweet_published.csv` and nothing is removed from the queue.
 
 `Scheduler` already implements everything needed to go live — `post_tweet_and_get_id_url`, `send_to_published`, `remove_from_tweet_collection`. The route comment names the exact replacement. Don't "fix" the simulation into real posting without asking; it's the safe default for anyone cloning this.
+
+`spec/app_spec.rb` holds it to that: the response must be flagged `simulated`, carry no URL, say plainly that nothing was posted, call no API, and leave both CSVs untouched. Those specs fail loudly if someone wires it up for real, which is the point.
+
+The private bundle (`cdrrazan/RTweet`) posts for real on this route. That divergence is deliberate.
 
 ### Datastore
 
