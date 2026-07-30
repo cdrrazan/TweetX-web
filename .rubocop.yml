@@ -1,0 +1,40 @@
+plugins:
+  - rubocop-rspec
+
+AllCops:
+  TargetRubyVersion: 3.2
+  NewCops: enable
+  Exclude:
+    - 'vendor/**/*'
+    - 'data/**/*'
+
+# app.rb is a classic-style Sinatra app: the whole file is one implicit class
+# body of route blocks, so file- and block-length metrics measure nothing
+# useful here. Splitting it into modular apps is a real refactor, not a lint fix.
+Metrics/BlockLength:
+  Exclude:
+    - 'app.rb'
+    - 'spec/**/*'
+
+Metrics/MethodLength:
+  Max: 30
+
+Metrics/AbcSize:
+  Max: 30
+
+Metrics/CyclomaticComplexity:
+  Max: 10
+
+Metrics/PerceivedComplexity:
+  Max: 10
+
+Layout/LineLength:
+  Max: 140
+
+# Scheduler and the Sinatra app both print user-facing output on purpose.
+Style/Documentation:
+  Enabled: false
+
+# The CLI talks to people through stdout; puts is the interface, not a leftover.
+Style/StderrPuts:
+  Enabled: false

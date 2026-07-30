@@ -1,2 +1,5 @@
 ---
-BUNDLE_WITHOUT: "development:test"
+# Install every group locally, including development:test — `bundle exec rspec`
+# and `bundle exec rubocop` need those gems. Set BUNDLE_WITHOUT=development:test
+# in your deployment environment if you want to skip them there.
+BUNDLE_WITHOUT: ""

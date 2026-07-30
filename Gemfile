@@ -31,3 +31,13 @@ gem 'webrick' # HTTP server library
 gem 'sinatra-contrib' # Additional Sinatra extensions
 gem 'sinatra-flash' # Flash message support for Sinatra
 gem 'byebug' # Interactive debugging for Ruby
+
+# Tests & Linting
+# Not needed to serve the dashboard, so deployments can skip this group with
+# BUNDLE_WITHOUT=development:test.
+group :development, :test do
+  gem 'rack-test' # request specs for the Sinatra routes
+  gem 'rspec' # test framework
+  gem 'rubocop', require: false # style and lint checks
+  gem 'rubocop-rspec', require: false # RSpec-specific cops
+end
