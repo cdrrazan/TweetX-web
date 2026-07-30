@@ -8,10 +8,16 @@ module Tweetx
   class CLI < Thor
     # Tweet command - posts a tweet based on current time and category
     desc 'tweet', 'Tweet based on current time and category'
-    # Execute tweet posting
+    # Execute tweet posting.
+    #
+    # Exits non-zero when a post was attempted and rejected. Without this the
+    # scheduled job goes green on an API failure, which is how a 401 from X sat
+    # unnoticed behind a successful-looking workflow run. Having nothing to post
+    # is not a failure and still exits 0.
+    #
     # @return [void]
     def tweet
-      Scheduler.new.run
+      exit 1 unless Scheduler.new.run
     end
 
     # Preview command - shows what tweet would be posted next

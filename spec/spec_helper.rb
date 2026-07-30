@@ -17,6 +17,14 @@ ENV['TWEETX_USER'] ||= 'test-user'
 ENV['TWEETX_PASS'] ||= 'test-pass'
 ENV['X_USERNAME'] ||= 'test-handle'
 
+# Scheduler refuses to post when any of these is blank, so the suite needs
+# placeholders to exercise the posting path at all. They are never sent
+# anywhere: X::Client is stubbed globally below.
+ENV['X_API_KEY'] ||= 'test-api-key'
+ENV['X_API_KEY_SECRET'] ||= 'test-api-key-secret'
+ENV['X_ACCESS_TOKEN'] ||= 'test-access-token'
+ENV['X_ACCESS_TOKEN_SECRET'] ||= 'test-access-token-secret'
+
 require 'csv'
 require 'fileutils'
 require 'tmpdir'
