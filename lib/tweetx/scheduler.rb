@@ -11,8 +11,11 @@ require 'time'
 require 'x'
 require 'debug'
 require 'tzinfo'
+require_relative 'tweet_formatter'
 
 class Scheduler
+  include Tweetx::TweetFormatter
+
   # Directory paths for data files
   ROOT_DIR = File.expand_path('../../', __dir__)
   DATA_DIR = File.join(ROOT_DIR, 'data')
@@ -237,16 +240,6 @@ class Scheduler
     { id: id, url: url }
   end
 
-  # Format tweet text for posting (add line breaks and organize hashtags)
-  # @param text [String] raw tweet text
-  # @return [String] formatted tweet text
-  def format_tweet(text)
-    # Add line break after the first sentence
-    formatted = text.sub(/\. /, ".\n\n")
-
-    # Move hashtags to their own line
-    formatted.sub(/(#[\w]+)/, "\n\n\\1")
-  end
 
   # Get current time in specified timezone
   # @param city [String] timezone name (default: 'Asia/Kathmandu')

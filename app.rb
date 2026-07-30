@@ -11,6 +11,7 @@ require 'byebug'
 require 'dotenv/load'
 require 'securerandom'
 require_relative './lib/tweetx/scheduler'
+require_relative './lib/tweetx/tweet_formatter'
 
 # Configure session management
 use Rack::Session::Cookie,
@@ -21,6 +22,7 @@ use Rack::Session::Cookie,
 
 enable :sessions
 register Sinatra::Flash
+helpers Tweetx::TweetFormatter
 
 # CSV file paths
 TWEET_COLLECTION = 'data/tweet_collection.csv'
@@ -113,14 +115,6 @@ helpers do
     kathmandu = TZInfo::Timezone.get('Asia/Kathmandu')
     local_time = kathmandu.to_local(time_utc)
     local_time.strftime("%b %d, %Y • %I:%M %p %Z")
-  end
-
-  # Format tweet text for display (add breaks and move hashtags)
-  # @param text [String] raw tweet text
-  # @return [String] formatted tweet text
-  def format_tweet(text)
-    formatted = text.sub(/\. /, ".\n\n")
-    formatted.sub(/(#[\w]+)/, "\n\n\\1")
   end
 
   # Paginate a collection of items
