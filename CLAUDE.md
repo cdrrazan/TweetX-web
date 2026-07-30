@@ -25,7 +25,7 @@ bundle exec rubocop                  # clean; -a autocorrects
 
 Both `rspec` and `rubocop` are clean on `main`. Keep them that way.
 
-`.bundle/config` installs every group so the test gems are actually present; set `BUNDLE_WITHOUT=development:test` in a deployment environment instead.
+`.bundle/config` is **gitignored, not committed** — `bundle install` gets every group by default. Set `BUNDLE_WITHOUT=development:test` in a deployment environment instead. Don't commit that file: Bundler ranks the local config file above environment variables, so a checked-in `BUNDLE_WITHOUT` silently overrides whatever the environment asks for, and CI tooling that writes to it (`ruby/setup-ruby` sets `path` and `deployment`) leaves the working tree dirty.
 
 `SESSION_SECRET` must be at least 64 characters or Rack refuses to boot — `ruby -rsecurerandom -e 'puts SecureRandom.hex(64)'`.
 
