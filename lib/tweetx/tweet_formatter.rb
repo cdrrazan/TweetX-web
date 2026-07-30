@@ -11,8 +11,10 @@ module Tweetx
     # extend self keeps these usable both as TweetFormatter.format_tweet and as
     # public instance methods on anything that includes the module. module_function
     # would make the included copies private and break the scheduler.format_tweet
-    # call in app.rb.
+    # call in app.rb, so RuboCop's suggestion is wrong for this module.
+    # rubocop:disable Style/ModuleFunction
     extend self
+    # rubocop:enable Style/ModuleFunction
 
     # Formats raw tweet text for posting.
     #
@@ -24,7 +26,7 @@ module Tweetx
     # @return [String] formatted tweet text
     def format_tweet(text)
       # Add a line break after the first sentence.
-      formatted = text.sub(/\. /, ".\n\n")
+      formatted = text.sub('. ', ".\n\n")
 
       # Move the first hashtag onto its own line.
       formatted.sub(/(#\w+)/, "\n\n\\1")

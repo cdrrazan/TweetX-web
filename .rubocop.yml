@@ -38,3 +38,23 @@ Style/Documentation:
 # The CLI talks to people through stdout; puts is the interface, not a leftover.
 Style/StderrPuts:
   Enabled: false
+
+# Scheduler is one cohesive object: selection, formatting, CSV IO and the API
+# client. Splitting it is a design decision, not a lint fix, and it would have
+# to be made identically in all three repos that carry a copy of this file.
+Metrics/ClassLength:
+  Max: 200
+
+# The specs freeze Scheduler's clock by stubbing my_timezone on the subject,
+# and count calls to select_tweet to prove run only picks once. Both are
+# deliberate: the behaviour being tested is time-dependent and call-count
+# dependent, which is exactly what this cop cannot see.
+RSpec/SubjectStub:
+  Enabled: false
+
+# app.rb is a classic-style Sinatra app. There is no class to name — the routes
+# hang off the shared Sinatra::Application singleton — so the request specs
+# describe the interface in words instead.
+RSpec/DescribeClass:
+  Exclude:
+    - 'spec/app_spec.rb'

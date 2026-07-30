@@ -28,10 +28,10 @@ class Scheduler
   # Sets up X API client using environment variables
   def initialize
     @client = X::Client.new(
-      api_key: ENV['X_API_KEY'],
-      api_key_secret: ENV['X_API_KEY_SECRET'],
-      access_token: ENV['X_ACCESS_TOKEN'],
-      access_token_secret: ENV['X_ACCESS_TOKEN_SECRET']
+      api_key: ENV.fetch('X_API_KEY', nil),
+      api_key_secret: ENV.fetch('X_API_KEY_SECRET', nil),
+      access_token: ENV.fetch('X_ACCESS_TOKEN', nil),
+      access_token_secret: ENV.fetch('X_ACCESS_TOKEN_SECRET', nil)
     )
   end
 
@@ -125,7 +125,10 @@ class Scheduler
   # @return [void]
   def send_to_published(id, category, text)
     CSV.open(TWEET_PUBLISHED_FILE, 'a+') do |csv|
-      csv << %w[id category tweet timestamp] if csv.count.zero?
+      # `csv` is a CSV handle opened for append, not an Array. RuboCop suggests
+      # none?, but counting the rows already in the file is what decides whether
+      # a header is still needed, so the intent is clearer spelled out.
+      csv << %w[id category tweet timestamp] if csv.count.zero? # rubocop:disable Style/CollectionQuerying
       timestamp = Time.now.utc.iso8601
 
       csv << [id, category, text, timestamp]
@@ -138,12 +141,12 @@ class Scheduler
     tweet_info = select_tweet
 
     if tweet_info.nil?
-      puts "🚫 No tweet available to preview."
+      puts '🚫 No tweet available to preview.'
     else
       puts "🔍 Previewing tweet for category: #{tweet_info[0]}"
-      puts "-" * 60
+      puts '-' * 60
       puts format_tweet(tweet_info[1])
-      puts "-" * 60
+      puts '-' * 60
       puts "🕒 Time slot: #{my_timezone.strftime('%I:%M %p %Z')}"
     end
   end
@@ -200,7 +203,9 @@ class Scheduler
   # @return [void]
   def add_tweet(text, category)
     CSV.open(TWEET_COLLECTION_FILE, 'a+') do |csv|
-      csv << %w[id category tweet] if csv.count.zero?
+      # See the note in send_to_published: `csv` is an append handle, and the
+      # row count is what decides whether a header still has to be written.
+      csv << %w[id category tweet] if csv.count.zero? # rubocop:disable Style/CollectionQuerying
       id = SecureRandom.uuid
       csv << [id, category, text]
     end
@@ -234,12 +239,11 @@ class Scheduler
   # @param text [String] tweet content to post
   # @return [Hash] hash containing :id and :url
   def post_tweet_and_get_id_url(text)
-    tweet_obj = @client.post("tweets", { text: text }.to_json)
-    id = tweet_obj.dig("data", "id")
-    url = "https://x.com/#{ENV['X_USERNAME']}/status/#{id}"
+    tweet_obj = @client.post('tweets', { text: text }.to_json)
+    id = tweet_obj.dig('data', 'id')
+    url = "https://x.com/#{ENV.fetch('X_USERNAME', nil)}/status/#{id}"
     { id: id, url: url }
   end
-
 
   # Get current time in specified timezone
   # @param city [String] timezone name (default: 'Asia/Kathmandu')

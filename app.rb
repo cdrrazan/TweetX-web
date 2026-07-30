@@ -10,14 +10,14 @@ require 'csv'
 require 'byebug'
 require 'dotenv/load'
 require 'securerandom'
-require_relative './lib/tweetx/scheduler'
-require_relative './lib/tweetx/tweet_formatter'
+require_relative 'lib/tweetx/scheduler'
+require_relative 'lib/tweetx/tweet_formatter'
 
 # Configure session management
 use Rack::Session::Cookie,
     key: 'tweetx_session',
     path: '/',
-    secret: ENV['SESSION_SECRET'],
+    secret: ENV.fetch('SESSION_SECRET', nil),
     expire_after: nil # Session expires when browser closes unless overridden by "remember me"
 
 enable :sessions
@@ -41,20 +41,18 @@ helpers do
   # @param str [String] string to escape
   # @return [String] escaped string
   def escape_js(str)
-    str.gsub('\\', '\\\\').gsub('</', '<\/').gsub("\r\n", "\\n").gsub("\n", "\\n").gsub("\r", "\\n").gsub('"', '\\"').gsub("'", "\\'")
+    str.gsub('\\', '\\\\').gsub('</', '<\/').gsub("\r\n", '\\n').gsub("\n", '\\n').gsub("\r", '\\n').gsub('"', '\\"').gsub("'", "\\'")
   end
 
   # Ensure CSV file exists with proper headers
   # @param path [String] path to CSV file
   # @param headers [Array] array of header strings
   def ensure_csv_file(path, headers)
-    if !File.exist?(path) || File.zero?(path)
+    if !File.exist?(path) || File.empty?(path)
       CSV.open(path, 'w') { |csv| csv << headers }
     else
       existing = CSV.read(path)
-      if existing.empty?
-        CSV.open(path, 'w') { |csv| csv << headers }
-      end
+      CSV.open(path, 'w') { |csv| csv << headers } if existing.empty?
     end
   end
 
@@ -83,6 +81,7 @@ helpers do
   # @return [Array] array of tweet hashes
   def read_csv(path)
     return [] unless File.exist?(path)
+
     CSV.read(path, headers: true).map(&:to_h)
   end
 
@@ -91,6 +90,7 @@ helpers do
   # @return [Boolean] true if tweets are present
   def tweets_present?(csv_array)
     return false if csv_array.empty?
+
     csv_array.any? { |row| row['tweet'].to_s.strip != '' || row['category'].to_s.strip != '' }
   end
 
@@ -114,7 +114,7 @@ helpers do
     time_utc = Time.parse(iso_string)
     kathmandu = TZInfo::Timezone.get('Asia/Kathmandu')
     local_time = kathmandu.to_local(time_utc)
-    local_time.strftime("%b %d, %Y • %I:%M %p %Z")
+    local_time.strftime('%b %d, %Y • %I:%M %p %Z')
   end
 
   # Paginate a collection of items
@@ -136,7 +136,7 @@ helpers do
         prev: (page > 1 ? page - 1 : nil),
         next: (page < total_pages ? page + 1 : nil),
         base_url: base_url,
-        query: URI.encode_www_form(params.reject { |k, _| k == 'page' })
+        query: URI.encode_www_form(params.except('page'))
       }
     }
   end
@@ -156,20 +156,16 @@ helpers do
   # @return [Array] sorted array of tweets
   def sort_and_reverse_by_timestamp(tweets)
     tweets.sort_by do |row|
-      begin
-        Time.parse(row['timestamp'].to_s)
-      rescue
-        Time.at(0) # fallback if timestamp is invalid
-      end
+      Time.parse(row['timestamp'].to_s)
+    rescue StandardError
+      Time.at(0) # fallback if timestamp is invalid
     end.reverse!
   end
 end
 
 # Authentication middleware - redirect to login if not authenticated
 before do
-  unless request.path_info == '/login' || logged_in?
-    redirect '/login'
-  end
+  redirect '/login' unless request.path_info == '/login' || logged_in?
 end
 
 # Root route
@@ -193,20 +189,20 @@ post '/login' do
     session[:logged_in] = true
 
     # Set persistent session cookie for "remember me" functionality
-    if params[:remember_me] == "1"
+    if params[:remember_me] == '1'
       response.set_cookie(
-        "tweetx_session",
-        value: request.cookies["tweetx_session"],
-        path: "/",
-        max_age: "2592000", # 30 days in seconds
+        'tweetx_session',
+        value: request.cookies['tweetx_session'],
+        path: '/',
+        max_age: '2592000', # 30 days in seconds
         httponly: true
       )
     end
 
-    flash[:success] = "Successfully logged in!"
+    flash[:success] = 'Successfully logged in!'
     redirect '/dashboard'
   else
-    flash[:error] = "Invalid credentials! Please try again."
+    flash[:error] = 'Invalid credentials! Please try again.'
     erb :login
   end
 end
@@ -223,18 +219,18 @@ get '/dashboard' do
   published_texts = all_published.map { |r| r['tweet'].to_s.strip }
   filtered_upcoming = all_upcoming.reject { |r| published_texts.include?(r['tweet'].to_s.strip) }
   @upcoming = if tweets_present?(filtered_upcoming)
-    apply_filters(filtered_upcoming, params).last(6).reverse
-  else
-    []
-  end
+                apply_filters(filtered_upcoming, params).last(6).reverse
+              else
+                []
+              end
 
   # Get the last 7 published tweets
   @published = if tweets_present?(all_published)
-    ap = apply_filters(all_published, params)
-    sort_and_reverse_by_timestamp(ap).first(7)
-  else
-    []
-  end
+                 ap = apply_filters(all_published, params)
+                 sort_and_reverse_by_timestamp(ap).first(7)
+               else
+                 []
+               end
 
   erb :dashboard
 end
@@ -279,7 +275,7 @@ get '/new' do
   @categories = load_categories
 
   if @categories.empty?
-    flash[:danger] = "🚫 Please create at least one category before adding tweets!"
+    flash[:danger] = '🚫 Please create at least one category before adding tweets!'
     redirect '/categories'
   end
 
@@ -292,7 +288,7 @@ post '/submit' do
   categories = params[:categories] || []
 
   if tweets.empty? || categories.empty?
-    flash[:danger] = "Please select at least one category and enter at least one tweet!"
+    flash[:danger] = 'Please select at least one category and enter at least one tweet!'
     redirect '/new'
   end
 
@@ -304,14 +300,14 @@ post '/submit' do
     existing = CSV.read(TWEET_COLLECTION, headers: true)
 
     # Upgrade if headers are missing 'id'
-    if existing.headers.include?('id')
-      rows = existing.map(&:to_h)
-    else
-      # Add fake IDs to existing rows
-      rows = existing.map do |row|
-        { 'id' => SecureRandom.hex(4), 'category' => row['category'], 'tweet' => row['tweet'] }
-      end
-    end
+    rows = if existing.headers.include?('id')
+             existing.map(&:to_h)
+           else
+             # Add fake IDs to existing rows
+             existing.map do |row|
+               { 'id' => SecureRandom.hex(4), 'category' => row['category'], 'tweet' => row['tweet'] }
+             end
+           end
   end
 
   # Add new tweets
@@ -337,13 +333,11 @@ post '/tweet-now/:id' do
   scheduler = Scheduler.new
   upcoming_tweet = scheduler.find_upcoming_by_id(params[:id])
 
-  unless upcoming_tweet
-    halt 404, { success: false, message: "Tweet not found or already posted!" }.to_json
-  end
+  halt 404, { success: false, message: 'Tweet not found or already posted!' }.to_json unless upcoming_tweet
 
   begin
     tweet = upcoming_tweet[:tweet]
-    category = upcoming_tweet[:category]
+    upcoming_tweet[:category]
     formatted = scheduler.format_tweet(tweet)
 
     # This endpoint is deliberately a simulation: it does not call X, does not
@@ -365,7 +359,7 @@ post '/tweet-now/:id' do
       preview: formatted,
       url: nil
     }.to_json
-  rescue => e
+  rescue StandardError => e
     status 500
     { success: false, message: "Failed to post tweet: #{e.message}" }.to_json
   end
@@ -379,7 +373,7 @@ get '/edit/:id' do
   @categories = load_categories
 
   if @tweet.nil?
-    flash[:danger] = "Tweet not found!"
+    flash[:danger] = 'Tweet not found!'
     redirect '/dashboard'
   end
 
@@ -393,7 +387,7 @@ post '/update/:id' do
   new_category = params[:category].to_s.strip
 
   if id.empty? || new_tweet.empty? || new_category.empty?
-    flash[:danger] = "All fields are required to update the tweet!"
+    flash[:danger] = 'All fields are required to update the tweet!'
     redirect '/dashboard'
   end
 
@@ -413,7 +407,7 @@ post '/update/:id' do
     end
   end
 
-  flash[:success] = "Tweet successfully updated!"
+  flash[:success] = 'Tweet successfully updated!'
   redirect_to = params[:redirect_to] || '/dashboard'
   redirect redirect_to
 end
@@ -428,7 +422,7 @@ get '/delete/:id' do
     updated_table.each { |row| csv << [row['id'], row['category'], row['tweet']] }
   end
 
-  flash[:success] = "Tweet deleted successfully!"
+  flash[:success] = 'Tweet deleted successfully!'
   redirect_to = params[:redirect_to] || '/dashboard'
   redirect redirect_to
 end
@@ -456,7 +450,7 @@ post '/categories/edit/:old' do
   # Update categories.txt
   categories = load_categories
   updated_categories = categories.map { |c| c == old ? new : c }.uniq
-  File.write(CATEGORIES_FILE, updated_categories.join("\n") + "\n")
+  File.write(CATEGORIES_FILE, "#{updated_categories.join("\n")}\n")
 
   # Update category in TWEET_COLLECTION.csv
   if File.exist?(TWEET_COLLECTION)
@@ -480,7 +474,7 @@ post '/categories/delete/:name' do
   name = params[:name]
   updated = load_categories.reject { |c| c == name }
 
-  File.write(CATEGORIES_FILE, updated.join("\n") + "\n")
+  File.write(CATEGORIES_FILE, "#{updated.join("\n")}\n")
   flash[:success] = "Deleted category ➖ #{name}."
   redirect '/categories'
 end
@@ -488,6 +482,6 @@ end
 # POST /logout - Clear session and log out user
 post '/logout' do
   session.clear
-  flash[:success] = "Successfully logged out!"
+  flash[:success] = 'Successfully logged out!'
   redirect '/login'
 end

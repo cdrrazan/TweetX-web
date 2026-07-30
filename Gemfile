@@ -25,12 +25,12 @@ gem 'time' # Time manipulation utilities
 gem 'tzinfo' # Timezone information and conversions
 
 # Web Framework & Server
-gem 'sinatra' # Lightweight web framework
+gem 'byebug' # Interactive debugging for Ruby
 gem 'rackup' # Rack server for running the web app
-gem 'webrick' # HTTP server library
+gem 'sinatra' # Lightweight web framework
 gem 'sinatra-contrib' # Additional Sinatra extensions
 gem 'sinatra-flash' # Flash message support for Sinatra
-gem 'byebug' # Interactive debugging for Ruby
+gem 'webrick' # HTTP server library
 
 # Tests & Linting
 # Not needed to serve the dashboard, so deployments can skip this group with
