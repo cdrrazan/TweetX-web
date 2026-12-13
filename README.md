@@ -2,11 +2,31 @@
 
 _— The dashboard half of your Developer-First Tweet Automation Toolkit_
 
+[![CI](https://github.com/cdrrazan/TweetX-web/actions/workflows/ci.yml/badge.svg)](https://github.com/cdrrazan/TweetX-web/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Ruby](https://img.shields.io/badge/ruby-3.2.2-CC342D?logo=ruby&logoColor=white)](.ruby-version)
+[![Sinatra](https://img.shields.io/badge/sinatra-4.1-000000)](https://sinatrarb.com)
+
 **TweetX-web** is a small Sinatra dashboard for the [TweetX](https://github.com/cdrrazan/TweetX) tweet scheduler. Write tweets, sort them into categories, browse what's queued, and see what has already gone out — all backed by plain CSV files.
 
 > ✅ One file of Ruby, Bootstrap from a CDN, and a CSV datastore. No database, no build step.
 
 This repo is the **dashboard**. The CLI that actually posts lives in [TweetX](https://github.com/cdrrazan/TweetX) — see [Two repos, one tool](#-two-repos-one-tool) below.
+
+## 📑 Contents
+
+- [What it does](#-what-it-does)
+- [Getting started](#-getting-started)
+- [Tests and linting](#-tests-and-linting)
+- ["Tweet Now" does not post](#%EF%B8%8F-tweet-now-does-not-post)
+- [Before you deploy this anywhere](#-before-you-deploy-this-anywhere)
+- [How it fits together](#-how-it-fits-together)
+- [The datastore](#-the-datastore)
+- [Layout](#-layout)
+- [Two repos, one tool](#-two-repos-one-tool)
+- [Built with](#-built-with)
+- [Documentation](#-documentation)
+- [Contributing](#-contributing)
 
 ## 💡 What it does
 
@@ -40,16 +60,16 @@ ruby -rsecurerandom -e 'puts SecureRandom.hex(64)'
 
 **Run it from the repo root.** `app.rb` reads `data/tweet_collection.csv` by relative path, so it only works with the repository root as your working directory.
 
-Set `TWEETX_USER` and `TWEETX_PASS` to whatever you want to log in with.
+Set `TWEETX_USER` and `TWEETX_PASS` to whatever you want to log in with. Every variable is described in [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 
 ## 🧪 Tests and linting
 
 ```bash
-bundle exec rspec       # 126 examples
+bundle exec rspec       # 144 examples
 bundle exec rubocop     # -a to autocorrect
 ```
 
-Both are clean on `main`. The suite never touches the network and never writes to `data/` — the X client is stubbed globally and the CSV paths are redirected to a temp directory for every example.
+Both are clean on `main`, and [CI](.github/workflows/ci.yml) runs them on every push and pull request. The suite never touches the network and never writes to `data/` — the X client is stubbed globally and the CSV paths are redirected to a temp directory for every example.
 
 ## ⚠️ "Tweet Now" does not post
 
@@ -64,6 +84,21 @@ Before you do that, please read [SECURITY.md](SECURITY.md). This app was written
 Short version: don't, without reading [SECURITY.md](SECURITY.md) first.
 
 The login form ships with `admin` / `password` prefilled as a local convenience. Authentication is a plaintext `==` against two environment variables, with no rate limiting. There's no CSRF protection, and deletion happens over `GET`. These are documented, accepted properties of a personal tool — not a threat model for the public internet.
+
+## 🧭 How it fits together
+
+```mermaid
+flowchart LR
+  Browser --> App["app.rb<br/>Sinatra routes"]
+  App --> Views["views/ (ERB)"]
+  App -->|read / rewrite| Data[("data/*.csv")]
+  App -->|Tweet Now preview only| Scheduler["lib/tweetx/scheduler.rb"]
+  CLI["bin/tweetx"] --> Scheduler
+  Scheduler --> Data
+  Scheduler -->|posts| X[(X API)]
+```
+
+The dashboard edits the queue; the CLI (run from the [TweetX](https://github.com/cdrrazan/TweetX) repo's scheduled job) does the posting. More detail, including every route, in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## 🗂 The datastore
 
@@ -90,7 +125,9 @@ TweetX-web/
 ├── lib/tweetx/tweet_formatter.rb  # shared by the dashboard and the CLI
 ├── bin/tweetx                     # vendored CLI
 ├── data/                          # the CSV datastore
-└── spec/                          # RSpec suite
+├── docs/                          # architecture and configuration
+├── spec/                          # RSpec suite
+└── .github/                       # CI, Dependabot, issue and PR templates
 ```
 
 ## 🧩 Two repos, one tool
@@ -104,7 +141,25 @@ They share `lib/tweetx/` and `data/` **by copy, not by dependency** — no gem, 
 
 ## 📦 Built with
 
-Ruby 3.2 · [Sinatra](https://sinatrarb.com) · Bootstrap 5 · SweetAlert2 · CSV · RSpec · RuboCop
+| | Version |
+|---|---|
+| Ruby | 3.2.2 |
+| [Sinatra](https://sinatrarb.com) + sinatra-contrib | 4.1.1 |
+| Rack / rackup / WEBrick | 3.1.13 / 2.2.1 / 1.9.1 |
+| [x](https://github.com/sferik/x-ruby) (X API client) | 0.15.2 |
+| Thor (CLI) | 1.3.2 |
+| Bootstrap · Bootstrap Icons · SweetAlert2 (CDN) | 5.3.2 · 1.11.3 · 11 |
+| RSpec · RuboCop · rubocop-rspec | 3.13 · 1.88 · 3.10 |
+
+## 📚 Documentation
+
+| Doc | What's in it |
+|---|---|
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Components, routes, data flow, scheduling |
+| [docs/CONFIGURATION.md](docs/CONFIGURATION.md) | Every environment variable, and what's fixed in code |
+| [CHANGELOG.md](CHANGELOG.md) | What changed |
+| [SECURITY.md](SECURITY.md) | Reporting, and what to know before deploying |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Setup, conventions and the sharp edges |
 
 ## 🙌 Contributing
 

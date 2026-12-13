@@ -13,6 +13,14 @@ require 'debug'
 require 'tzinfo'
 require_relative 'tweet_formatter'
 
+# Picks, posts and records scheduled tweets.
+#
+# The only X API client in the project. Used by the CLI for every command, and
+# by the web app only in POST /tweet-now/:id. Data paths are absolute, built
+# from ROOT_DIR, unlike app.rb's relative ones.
+#
+# @example Preview the tweet for the current hour
+#   Scheduler.new.preview
 class Scheduler
   include Tweetx::TweetFormatter
 
@@ -25,7 +33,9 @@ class Scheduler
   TWEET_PUBLISHED_FILE = File.join(DATA_DIR, 'tweet_published.csv')
 
   # Initialize Scheduler with Twitter API client
-  # Sets up X API client using environment variables
+  # Sets up X API client using environment variables. Blank credentials are not
+  # an error here; post_tweet checks for them before calling out.
+  # @return [Scheduler]
   def initialize
     @client = X::Client.new(
       api_key: ENV.fetch('X_API_KEY', nil),

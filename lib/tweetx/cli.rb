@@ -5,6 +5,12 @@
 # Provides commands for tweeting, previewing, listing, and adding tweets
 
 module Tweetx
+  # Thor command set behind bin/tweetx. Each command builds a fresh Scheduler
+  # and delegates to it; the CLI holds no state of its own.
+  #
+  # @example
+  #   bin/tweetx preview
+  #   bin/tweetx add "Ship small, ship often." Devtip
   class CLI < Thor
     # Tweet command - posts a tweet based on current time and category
     desc 'tweet', 'Tweet based on current time and category'

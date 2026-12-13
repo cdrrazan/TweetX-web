@@ -1,0 +1,20 @@
+# EditorConfig: https://editorconfig.org
+# Matches the existing style: two-space indentation everywhere, LF line endings.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 2
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# Markdown uses two trailing spaces as a hard line break.
+[*.md]
+trim_trailing_whitespace = false
+
+# The datastore is rewritten by the app and the CLI; leave its bytes alone.
+[data/**]
+insert_final_newline = unset
+trim_trailing_whitespace = unset

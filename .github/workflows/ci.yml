@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint-and-test:
+    name: RuboCop + RSpec
+    # Pinned rather than ubuntu-latest: newer images only carry the latest patch
+    # of each Ruby series, and the Gemfile pins exactly 3.2.2.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      # Reads .ruby-version and caches gems keyed on Gemfile.lock.
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: RuboCop
+        run: bundle exec rubocop
+
+      # spec_helper sets every env var the app needs and stubs the X client,
+      # so the suite needs no secrets and never touches the network.
+      - name: RSpec
+        run: bundle exec rspec

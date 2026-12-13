@@ -1,24 +1,36 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Project instructions for Claude Code. Follow everything here unless Rajan says otherwise in the session. Keep this file short and current: when a command or convention changes, update it in the same commit. Personal, uncommitted overrides go in `CLAUDE.local.md` (gitignored).
+
+*Standard sections come from `~/.claude/templates/CLAUDE.md`; the repo-specific sections (from "What this is" to "Environment") are this repo's own.*
+
+## Project
+
+- **Name:** TweetX-web
+- **What it is:** the Sinatra dashboard for the TweetX tweet scheduler: queue, categorise and review tweets over a CSV datastore
+- **Repo:** `cdrrazan/TweetX-web` · **Visibility:** public
+- **Stack:** Ruby 3.2.2 · Sinatra 4.1 (classic style) · Rack 3.1 · ERB + Bootstrap 5 (CDN) · CSV datastore · RSpec · RuboCop
+- **Live / demo:** https://tweetx.app.rsynk.com
+- **Author:** Rajan Bhattarai (@cdrrazan) · github@rajan.dev
+- **Tickets:** GitHub issues
 
 ## What this is
 
-TweetX-web — the **web dashboard half** of the project: a single-file Sinatra app over a CSV datastore. No database, no test suite.
+TweetX-web — the **web dashboard half** of the project: a single-file Sinatra app over a CSV datastore. No database; an RSpec suite and RuboCop run in CI.
 
 The repo also vendors the CLI (`bin/tweetx`, `lib/tweetx/cli.rb`), which is maintained separately in the **TweetX** repository. The two share `lib/tweetx/` and `data/` by copy, not by dependency, so a fix here usually needs porting there.
 
 ## Commands
 
 ```bash
-bundle install                       # deps (Ruby 3.2.2 pinned in Gemfile)
+bundle install                       # deps (Ruby 3.2.2, pinned in .ruby-version and Gemfile)
 
 ruby app.rb                          # dashboard on http://localhost:4567
 bundle exec rackup                   # alternative, via config.ru
 
 bundle exec ruby bin/tweetx preview  # vendored CLI; see the TweetX repo
 
-bundle exec rspec                    # 126 examples
+bundle exec rspec                    # 144 examples
 bundle exec rspec spec/app_spec.rb:42  # one file, or one example by line
 bundle exec rubocop                  # clean; -a autocorrects
 ```
@@ -88,3 +100,47 @@ Single hardcoded user: `TWEETX_USER` / `TWEETX_PASS` compared in plaintext in `P
 ## Environment
 
 `.env` is gitignored; `.env.sample` is the template and lists every var actually read. Only the four OAuth 1.0a values reach the X API; `X_USERNAME` builds status URLs, `SESSION_SECRET` signs the cookie, and the bearer/client vars are unused.
+
+## How to work in this repo
+
+1. **TDD with RSpec.** Write the failing spec first, then the implementation, then refactor. No feature or bug fix lands without a spec.
+2. **Before finishing any task:** `bundle exec rspec` passes, `bundle exec rubocop` is clean, and docs are updated (README, `docs/`, CHANGELOG `Unreleased`, `.env.sample`) if behaviour, config or commands changed.
+3. **Commit only when Rajan asks**, then in small, atomic Conventional Commits (`feat:` `fix:` `refactor:` `test:` `docs:` `style:` `chore:` `build:` `ci:` `perf:`), one concern per commit. If Rajan says "don't commit", "I'll commit" or "review only", leave changes unstaged and hand back suggested commit messages.
+4. **Branches:** base is `develop` if it exists on origin, else `main`. Never commit directly to `develop` or `main` unless Rajan says "commit to main". Branch name `type/TICKET-desc`, or `type/desc` with no ticket. Push and PRs need Rajan's OK. Never force-push, never merge a PR.
+5. **Shared code:** a change to `lib/tweetx/` or `data/` needs porting to the TweetX repo by hand. Say so in the PR.
+6. **Ask before:** adding a dependency, changing the CSV shape, changing routes or env var names, or any architectural change (including moving `app.rb` to modular `Sinatra::Base`).
+7. **Don't guess.** If context is missing, ask. Never invent URLs, credentials, version history or features in docs.
+
+## Code standards
+
+- **Naming:** `snake_case` methods/variables/files · `CamelCase` classes/modules · `SCREAMING_SNAKE_CASE` constants · predicates end in `?` · dangerous methods end in `!`.
+- **YARD** on every class, module and public method: summary line, `@param`, `@return`, `@raise`, and `@example` for non-obvious public APIs.
+- **Inline comments explain *why*, not *what*.** No noise comments, no commented-out code. Update comments in the same commit as the code.
+- **Sinatra:** `config.ru` is the Rack entry point. No Rails conventions or files. `app.rb` is classic style (`Sinatra::Application`), not modular `Sinatra::Base`; the specs depend on that, so leave it unless Rajan asks for the refactor.
+- **Ruby:** stdlib first, minimal dependencies. Explicit over clever.
+- Secrets live in ENV, loaded from the gitignored `.env`. Every key the code reads belongs in `.env.sample` and `docs/CONFIGURATION.md`.
+
+## Required repo files
+
+Keep these present and accurate: `README.md`, `LICENSE` (MIT), `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `CHANGELOG.md` (Keep a Changelog, add to `Unreleased` as you go), `.github/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/`, `.github/CODEOWNERS`, `.github/workflows/ci.yml` (RuboCop + RSpec), `.github/dependabot.yml`, `.editorconfig`, `.gitignore`, `.gitattributes`, `.ruby-version`, `.env.sample`, `docs/ARCHITECTURE.md`, `docs/CONFIGURATION.md`.
+
+## Definition of done
+
+- [ ] Specs written first and passing
+- [ ] RuboCop clean
+- [ ] Public methods/classes documented (YARD)
+- [ ] README / `docs/` / `.env.sample` updated if behaviour, config or commands changed
+- [ ] `CHANGELOG.md` `Unreleased` entry for user-facing changes
+- [ ] Atomic Conventional Commits, no secrets committed
+- [ ] CI green
+
+## Never
+
+- Commit secrets or `.env`
+- Turn the "Tweet Now" simulation into real posting without asking
+- Force-push, or commit directly to `develop` / `main` (unless Rajan explicitly says "commit to main")
+- Mix unrelated changes in one commit
+- Add dependencies without asking
+- Write placeholder images, fake badges, or invented docs content
+- Rename routes, CSV headers, env vars or CLI commands without explicit approval
+- Start, stop or restart the app, servers or background processes unless asked
