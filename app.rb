@@ -46,7 +46,8 @@ helpers do
 
   # Ensure CSV file exists with proper headers
   # @param path [String] path to CSV file
-  # @param headers [Array] array of header strings
+  # @param headers [Array<String>] array of header strings
+  # @return [void]
   def ensure_csv_file(path, headers)
     if !File.exist?(path) || File.empty?(path)
       CSV.open(path, 'w') { |csv| csv << headers }
@@ -66,11 +67,13 @@ helpers do
 
   # Save a new category to file
   # @param category [String] category name to save
+  # @return [void]
   def save_category(category)
     File.open(CATEGORIES_FILE, 'a') { |f| f.puts(category.strip) }
   end
 
   # Ensure both tweet collection and published CSVs exist with headers
+  # @return [void]
   def ensure_required_csvs
     ensure_csv_file(TWEET_COLLECTION, %w[id category tweet])
     ensure_csv_file(TWEET_PUBLISHED, %w[id category tweet timestamp])
