@@ -16,7 +16,9 @@ concurrency:
 jobs:
   lint-and-test:
     name: RuboCop + RSpec
-    runs-on: ubuntu-latest
+    # Pinned rather than ubuntu-latest: newer images only carry the latest patch
+    # of each Ruby series, and the Gemfile pins exactly 3.2.2.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
