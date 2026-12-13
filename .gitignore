@@ -13,3 +13,11 @@ vendor/bundle/
 
 # Misc
 .DS_Store
+
+# Personal, uncommitted Claude Code overrides
+CLAUDE.local.md
+
+# Tooling output
+/coverage/
+/.yardoc/
+/doc/
