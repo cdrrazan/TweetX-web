@@ -12,7 +12,7 @@ By participating you agree to abide by the [Code of Conduct](CODE_OF_CONDUCT.md)
 ```bash
 git clone https://github.com/cdrrazan/TweetX-web.git
 cd TweetX-web
-bundle install          # Ruby 3.2.2, pinned in the Gemfile
+bundle install          # Ruby 3.2.2, pinned in .ruby-version and the Gemfile
 
 cp .env.sample .env     # then fill it in
 
@@ -25,6 +25,10 @@ bundle exec rackup      # same thing, via config.ru
 ```bash
 ruby -rsecurerandom -e 'puts SecureRandom.hex(64)'
 ```
+
+Every environment variable is described in
+[docs/CONFIGURATION.md](docs/CONFIGURATION.md), and
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains how the pieces fit.
 
 You do **not** need real X credentials to work on the dashboard. The suite never
 touches the network, and `POST /tweet-now/:id` is a simulation here.
@@ -89,14 +93,37 @@ maintained in [TweetX](https://github.com/cdrrazan/TweetX). The two share
 A fix to shared code needs applying in both by hand. If your patch touches
 `lib/tweetx/`, say so in the PR and it will be ported.
 
+## Code style and naming
+
+RuboCop (with `rubocop-rspec`) is the style guide; its config is in
+`.rubocop.yml`, and `.editorconfig` covers whitespace for everything else.
+`bundle exec rubocop -a` applies the safe autocorrections.
+
+- `snake_case` for methods, variables and file names
+- `CamelCase` for classes and modules
+- `SCREAMING_SNAKE_CASE` for constants
+- Predicate methods end in `?` (`logged_in?`, `valid_tweet?`)
+- Document public methods with YARD tags (`@param`, `@return`)
+- Comments explain *why*, not *what*
+
+Route paths, CSV headers and environment variable names are part of the
+interface. Don't rename them in a cleanup PR.
+
 ## Pull requests
 
 - Branch off `main`. Please don't commit to `main` directly.
+- Name the branch `type/short-description`, e.g. `fix/category-rename-dedup`,
+  where `type` is the Conventional Commit type.
 - Use [Conventional Commits](https://www.conventionalcommits.org/): `feat:`,
-  `fix:`, `chore:`, `docs:`, `refactor:`, `test:`, `style:`, `ci:`.
+  `fix:`, `chore:`, `docs:`, `refactor:`, `test:`, `style:`, `ci:`, `build:`.
+  One concern per commit.
 - Explain **why** in the description, not just what. The diff already says what.
+  The pull request template has a checklist; please fill it in.
 - Add a spec for behaviour changes and bug fixes.
-- Keep `bundle exec rspec` and `bundle exec rubocop` clean.
+- Add a line under `Unreleased` in [CHANGELOG.md](CHANGELOG.md) for anything a
+  user would notice.
+- Keep `bundle exec rspec` and `bundle exec rubocop` clean. CI runs both on
+  every pull request.
 
 ## Reporting bugs
 
